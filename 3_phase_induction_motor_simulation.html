@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-Phase Induction Motor · Simulation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#080b0f;--panel:#0d1017;--border:#1a2230;--accent:#00c8ff;--accent2:#00ffa3;--warn:#ff6b35;--text:#dde4ed;--muted:#4e5f78;--card:#0f1520;--sh:3px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden}
+#hdr{position:fixed;top:0;left:0;right:0;z-index:200;height:50px;background:rgba(8,11,15,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;backdrop-filter:blur(14px)}
+.brand{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em}
+.brand em{color:var(--accent);font-style:normal}
+.chips{display:flex;gap:8px}
+.chip{font-family:'DM Mono',monospace;font-size:10px;padding:2px 9px;border-radius:100px;border:1px solid var(--border);color:var(--muted);letter-spacing:.04em}
+.chip.on{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.05)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#stext{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)}
+#app{position:fixed;top:50px;left:0;right:0;bottom:0;display:grid;grid-template-columns:272px 1fr 256px}
+.side{background:var(--panel);overflow-y:auto;overflow-x:hidden;padding:18px 14px;display:flex;flex-direction:column;gap:18px}
+.side::-webkit-scrollbar{width:3px}
+.side::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+#lp{border-right:1px solid var(--border)}
+#rp{border-left:1px solid var(--border)}
+.slabel{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.div{height:1px;background:var(--border)}
+#btn{width:100%;padding:11px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px}
+#btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.04)}
+#btn.asm{border-color:var(--accent2);color:var(--accent2);background:rgba(0,255,163,.04)}
+.pb{display:flex;flex-direction:column;gap:12px}
+.pr{display:flex;flex-direction:column;gap:5px}
+.ph{display:flex;justify-content:space-between;align-items:baseline}
+.pn{font-size:11px;font-weight:500;color:var(--text)}
+.pv{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent)}
+.pu{font-size:9px;color:var(--muted);margin-left:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:var(--sh);background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:0 0 7px rgba(0,200,255,.5);cursor:pointer;transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.25)}
+.pg{display:flex;flex-direction:column;gap:3px}
+.pcat{font-family:'DM Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:5px 8px;color:var(--muted);background:rgba(255,255,255,.02);border-radius:4px;margin-top:6px;border-left:2px solid var(--border)}
+.pcat.cs{border-color:#00c8ff;color:#00c8ff}
+.pcat.cr{border-color:#00ffa3;color:#00ffa3}
+.pcat.cm{border-color:#ff6b35;color:#ff6b35}
+.pi{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 14px;border-radius:4px;font-size:11px;color:var(--muted);transition:all .2s;cursor:default;border:1px solid transparent}
+.pi:hover{color:var(--text);background:rgba(255,255,255,.03);border-color:var(--border)}
+.pi.lit{color:var(--text);border-color:rgba(0,255,163,.3)!important;background:rgba(0,255,163,.04)}
+.pdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+#cw{position:relative;background:var(--bg);overflow:hidden}
+#cw canvas{display:block;width:100%!important;height:100%!important}
+#hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(13,16,23,.88);border:1px solid var(--border);border-radius:100px;padding:5px 14px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);pointer-events:none;backdrop-filter:blur(8px);transition:opacity .5s;letter-spacing:.05em}
+#plabs{position:absolute;inset:0;pointer-events:none}
+.plabel{position:absolute;transform:translate(-50%,-100%);font-family:'DM Mono',monospace;font-size:10px;font-weight:500;color:var(--accent2);background:rgba(8,11,15,.92);border:1px solid rgba(0,255,163,.28);border-radius:3px;padding:2px 7px;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}
+.plabel.on{opacity:1}
+.plabel::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:1px;height:5px;background:rgba(0,255,163,.4)}
+.mg{display:flex;flex-direction:column;gap:8px}
+.mc{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:10px 12px;position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);border-radius:0 2px 2px 0}
+.mc.g::before{background:var(--accent2)}
+.mc.w::before{background:var(--warn)}
+.mlb{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.07em;text-transform:uppercase}
+.mv{font-family:'DM Mono',monospace;font-size:18px;font-weight:500;color:var(--text);margin-top:2px;line-height:1}
+.mv .u{font-size:10px;color:var(--muted);margin-left:3px}
+.bt{height:2px;background:var(--border);border-radius:2px;margin-top:7px;overflow:hidden}
+.bf{height:100%;border-radius:2px;background:var(--accent);transition:width .35s cubic-bezier(.4,0,.2,1)}
+.bf.g{background:var(--accent2)}.bf.w{background:var(--warn)}
+.fc{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:12px;margin-bottom:7px}
+.ft{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.fe{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);line-height:1.8}
+.fe small{font-size:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="brand">MOTOR<em>SIM</em> &middot; 3-Phase Induction</div>
+  <div class="chips">
+    <div class="chip on">415 V</div>
+    <div class="chip on">10 A</div>
+    <div class="chip">3&phi;</div>
+    <div class="chip" id="fchip">50 Hz</div>
+    <div class="chip">4-Pole</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:9px">
+    <div id="stext">RUNNING</div>
+    <div class="sdot"></div>
+  </div>
+</div>
+
+<div id="app">
+
+<div class="side" id="lp">
+  <div>
+    <div class="slabel">Motor Control</div>
+    <button id="btn" onclick="toggleDis()">
+      <span id="bico">&#8853;</span>
+      <span id="btxt">DISASSEMBLE</span>
+    </button>
+  </div>
+  <div class="div"></div>
+  <div>
+    <div class="slabel">Input Parameters</div>
+    <div class="pb">
+      <div class="pr"><div class="ph"><span class="pn">Voltage</span><span class="pv" id="vv">415<span class="pu">V</span></span></div><input type="range" id="slV" min="100" max="500" value="415" oninput="upd()"></div>
+      <div class="pr"><div class="ph"><span class="pn">Current</span><span class="pv" id="iv">10<span class="pu">A</span></span></div><input type="range" id="slI" min="1" max="20" value="10" step=".5" oninput="upd()"></div>
+      <div class="pr"><div class="ph"><span class="pn">Frequency</span><span class="pv" id="fv">50<span class="pu">Hz</span></span></div><input type="range" id="slF" min="10" max="100" value="50" oninput="upd()"></div>
+      <div class="pr"><div class="ph"><span class="pn">Load</span><span class="pv" id="lv">50<span class="pu">%</span></span></div><input type="range" id="slL" min="0" max="100" value="50" oninput="upd()"></div>
+      <div class="pr"><div class="ph"><span class="pn">Slip</span><span class="pv" id="sv">3.0<span class="pu">%</span></span></div><input type="range" id="slS" min="0" max="20" value="3" step=".5" oninput="upd()"></div>
+    </div>
+  </div>
+  <div class="div"></div>
+  <div>
+    <div class="slabel">Component Breakdown</div>
+    <div class="pg">
+      <div class="pcat cs">Stationary &mdash; Stator Assembly</div>
+      <div class="pi"><div class="pdot" style="background:#00c8ff"></div>Stator Frame (Enclosure)</div>
+      <div class="pi"><div class="pdot" style="background:#4dd4ff"></div>Stator Core (Laminations)</div>
+      <div class="pi"><div class="pdot" style="background:#ff4444"></div>Stator Windings (Field Coils)</div>
+      <div class="pi"><div class="pdot" style="background:#a0b8d0"></div>Terminal Box</div>
+      <div class="pi"><div class="pdot" style="background:#c0c8d0"></div>Lifting Eye Bolt</div>
+      <div class="pcat cr">Rotating &mdash; Rotor Assembly</div>
+      <div class="pi"><div class="pdot" style="background:#00ffa3"></div>Rotor Core</div>
+      <div class="pi"><div class="pdot" style="background:#ffaa33"></div>Rotor Conductors (Al Bars)</div>
+      <div class="pi"><div class="pdot" style="background:#ffcc55"></div>End Rings (Squirrel Cage)</div>
+      <div class="pi"><div class="pdot" style="background:#c8a0ff"></div>Shaft</div>
+      <div class="pi"><div class="pdot" style="background:#e0b0ff"></div>Keyway</div>
+      <div class="pcat cm">Mechanical &amp; Cooling</div>
+      <div class="pi"><div class="pdot" style="background:#ff6b35"></div>Bearings (DE &amp; NDE)</div>
+      <div class="pi"><div class="pdot" style="background:#ffa070"></div>End Shields (Bearing Housings)</div>
+      <div class="pi"><div class="pdot" style="background:#ff8fab"></div>Internal Cooling Fan</div>
+      <div class="pi"><div class="pdot" style="background:#ffb3c8"></div>Fan Cover (Cowl)</div>
+      <div class="pi"><div class="pdot" style="background:#ffd6e0"></div>Grease Nipples</div>
+      <div class="pi"><div class="pdot" style="background:#aad4ff"></div>Shaft Seal (V-ring)</div>
+    </div>
+  </div>
+  <div class="div"></div>
+  <div>
+    <div class="slabel">3&phi; Waveform</div>
+    <canvas id="wfc" height="72" style="width:100%;border-radius:5px"></canvas>
+  </div>
+</div>
+
+<div id="cw">
+  <canvas id="tc"></canvas>
+  <div id="plabs"></div>
+  <div id="hint">DRAG to orbit &nbsp;&middot;&nbsp; SCROLL to zoom &nbsp;&middot;&nbsp; RIGHT-DRAG to pan</div>
+</div>
+
+<div class="side" id="rp">
+  <div>
+    <div class="slabel">Output Metrics</div>
+    <div class="mg">
+      <div class="mc g"><div class="mlb">Synchronous Speed (Ns)</div><div class="mv" id="mns">1500<span class="u">RPM</span></div><div class="bt"><div class="bf g" id="bns" style="width:60%"></div></div></div>
+      <div class="mc"><div class="mlb">Rotor Speed (Nr)</div><div class="mv" id="mnr">1455<span class="u">RPM</span></div><div class="bt"><div class="bf" id="bnr" style="width:58%"></div></div></div>
+      <div class="mc w"><div class="mlb">Slip</div><div class="mv" id="msl">3.00<span class="u">%</span></div><div class="bt"><div class="bf w" id="bsl" style="width:15%"></div></div></div>
+      <div class="mc g"><div class="mlb">Output Power</div><div class="mv" id="mpo">5.97<span class="u">kW</span></div><div class="bt"><div class="bf g" id="bpo" style="width:60%"></div></div></div>
+      <div class="mc"><div class="mlb">Torque</div><div class="mv" id="mto">39.1<span class="u">Nm</span></div><div class="bt"><div class="bf" id="bto" style="width:50%"></div></div></div>
+      <div class="mc"><div class="mlb">Efficiency</div><div class="mv" id="mef">88.2<span class="u">%</span></div><div class="bt"><div class="bf" id="bef" style="width:88%"></div></div></div>
+      <div class="mc"><div class="mlb">Power Factor</div><div class="mv" id="mpf">0.850</div><div class="bt"><div class="bf" id="bpf" style="width:85%"></div></div></div>
+      <div class="mc g"><div class="mlb">Air Gap Power</div><div class="mv" id="mag">6.15<span class="u">kW</span></div><div class="bt"><div class="bf g" id="bag" style="width:62%"></div></div></div>
+    </div>
+  </div>
+  <div>
+    <div class="slabel">Phasor Diagram</div>
+    <canvas id="phc" height="118" style="width:100%;border-radius:5px;background:#0f1520;border:1px solid var(--border)"></canvas>
+  </div>
+  <div>
+    <div class="slabel">Governing Formulae</div>
+    <div class="fc"><div class="ft">Synchronous Speed</div><div class="fe">N<sub>s</sub> = 120f / P</div></div>
+    <div class="fc"><div class="ft">Slip</div><div class="fe">s = (N<sub>s</sub> &minus; N<sub>r</sub>) / N<sub>s</sub> &times; 100</div></div>
+    <div class="fc"><div class="ft">Output Power</div><div class="fe">P = &radic;3 &middot; V &middot; I &middot; cos &phi;<br><small>= &radic;3 &times; 415 &times; 10 &times; 0.85 &asymp; 6.1 kW</small></div></div>
+    <div class="fc"><div class="ft">Torque</div><div class="fe">T = P / &omega;<br><small>&omega; = 2&pi; &middot; N<sub>r</sub> / 60</small></div></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════
+//  RENDERER
+// ═══════════════════════════════════
+const c3 = document.getElementById('tc');
+const cw = document.getElementById('cw');
+const renderer = new THREE.WebGLRenderer({ canvas: c3, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080b0f);
+scene.fog = new THREE.FogExp2(0x080b0f, 0.032);
+
+const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 120);
+camera.position.set(5.5, 4, 7);
+
+function doResize() {
+  const W = cw.clientWidth, H = cw.clientHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+doResize();
+new ResizeObserver(doResize).observe(cw);
+
+// ── LIGHTS ──
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+const kl = new THREE.DirectionalLight(0xffffff, 1.5);
+kl.position.set(7, 9, 6); kl.castShadow = true;
+kl.shadow.mapSize.set(2048, 2048);
+kl.shadow.camera.left = kl.shadow.camera.bottom = -8;
+kl.shadow.camera.right = kl.shadow.camera.top = 8;
+scene.add(kl);
+const fl = new THREE.DirectionalLight(0x0090cc, 0.55); fl.position.set(-6, 4, -4); scene.add(fl);
+const rl = new THREE.DirectionalLight(0x00cc88, 0.3); rl.position.set(1, 6, -7); scene.add(rl);
+const ul = new THREE.PointLight(0x223366, 0.5, 12); ul.position.set(0, -1, 0); scene.add(ul);
+
+// ── GROUND ──
+const gnd = new THREE.Mesh(
+  new THREE.PlaneGeometry(30, 30),
+  new THREE.MeshStandardMaterial({ color: 0x0a0e14, roughness: 0.9, metalness: 0 })
+);
+gnd.rotation.x = -Math.PI / 2; gnd.receiveShadow = true; scene.add(gnd);
+scene.add(new THREE.GridHelper(30, 50, 0x161e2a, 0x111820));
+
+// ── ORBIT STATE ──
+let drag = false, rdrag = false;
+let prev = { x: 0, y: 0 };
+let sph = { th: 0.55, ph: 0.95, r: 10 };
+let pan = new THREE.Vector3(0, 0.9, 0);
+
+cw.addEventListener('mousedown', e => {
+  drag = true; rdrag = e.button === 2;
+  prev = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mouseup', () => { drag = false; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  if (rdrag) {
+    const right = new THREE.Vector3().crossVectors(
+      camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
+    pan.addScaledVector(right, -dx * 0.005);
+    pan.addScaledVector(camera.up, dy * 0.005);
+  } else {
+    sph.th -= dx * 0.007;
+    sph.ph = Math.max(0.12, Math.min(1.52, sph.ph + dy * 0.007));
+  }
+  prev = { x: e.clientX, y: e.clientY };
+});
+cw.addEventListener('wheel', e => {
+  sph.r = Math.max(3, Math.min(20, sph.r + e.deltaY * 0.012));
+  e.preventDefault();
+}, { passive: false });
+cw.addEventListener('contextmenu', e => e.preventDefault());
+
+function camUpdate() {
+  const x = sph.r * Math.sin(sph.ph) * Math.sin(sph.th);
+  const y = sph.r * Math.cos(sph.ph);
+  const z = sph.r * Math.sin(sph.ph) * Math.cos(sph.th);
+  camera.position.set(x + pan.x, y + pan.y, z + pan.z);
+  camera.lookAt(pan);
+}
+
+// ═══════════════════════════════════
+//  MATERIALS
+// ═══════════════════════════════════
+function mat(c, r, m) {
+  return new THREE.MeshStandardMaterial({ color: c, roughness: r !== undefined ? r : 0.5, metalness: m !== undefined ? m : 0.7 });
+}
+const mSF = mat(0x3a4a6a, 0.45, 0.8);
+const mSC = mat(0x2a3555, 0.5, 0.75);
+const mEC = mat(0x283250, 0.42, 0.85);
+const mSh = mat(0xc0cad8, 0.18, 0.98);
+const mRC = mat(0xb04820, 0.38, 0.72);
+const mBar = mat(0xd4c060, 0.28, 0.85);
+const mRing = mat(0xc8b040, 0.25, 0.9);
+const mBear = mat(0x8090a0, 0.25, 0.95);
+const mFan = mat(0x182030, 0.5, 0.6);
+const mBlade = new THREE.MeshStandardMaterial({ color: 0x1e3050, roughness: 0.4, metalness: 0.65, side: THREE.DoubleSide });
+const mCowl = mat(0x1a2838, 0.55, 0.5);
+const mDisc = new THREE.MeshStandardMaterial({ color: 0x00b8ee, roughness: 0.28, metalness: 0.65, emissive: 0x003344, emissiveIntensity: 0.35 });
+const mNP = mat(0xb8b090, 0.38, 0.65);
+const mKey = mat(0x90a0b0, 0.28, 0.9);
+const mEye = mat(0x708090, 0.3, 0.9);
+
+// ═══════════════════════════════════
+//  MOTOR GROUPS
+// ═══════════════════════════════════
+const motorRoot = new THREE.Group();
+motorRoot.position.y = 0.9;
+scene.add(motorRoot);
+
+const grpStator   = new THREE.Group();
+const grpWindings = new THREE.Group();
+const grpTermBox  = new THREE.Group();
+const grpRotor    = new THREE.Group();
+const grpShaft    = new THREE.Group();
+const grpBear     = new THREE.Group();
+const grpEndShld  = new THREE.Group();
+const grpFan      = new THREE.Group();
+const grpCowl     = new THREE.Group();
+
+motorRoot.add(grpStator, grpWindings, grpTermBox, grpRotor, grpShaft, grpBear, grpEndShld, grpFan, grpCowl);
+
+const L = 1.8, R = 0.72;
+
+// STATOR FRAME + FINS
+const stOuter = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 52, 1, true), mSF);
+stOuter.rotation.x = Math.PI / 2; stOuter.castShadow = true;
+grpStator.add(stOuter);
+for (let i = 0; i < 15; i++) {
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.065, R + 0.065, 0.048, 52, 1, true), mSF);
+  fin.rotation.x = Math.PI / 2; fin.position.z = -L / 2 + 0.1 + i * 0.115; fin.castShadow = true;
+  grpStator.add(fin);
+}
+// Stator core lamination rings
+for (let i = 0; i < 10; i++) {
+  const lam = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.01, R - 0.01, 0.01, 52, 1, true), mSC);
+  lam.rotation.x = Math.PI / 2; lam.position.z = -L / 2 + 0.1 + i * 0.16;
+  grpStator.add(lam);
+}
+// Nameplate
+const np = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.01), mNP);
+np.rotation.y = Math.PI / 2; np.position.set(-(R + 0.01), -0.15, -0.15);
+grpStator.add(np);
+
+// STATOR WINDINGS
+for (let s = 0; s < 36; s++) {
+  const a = (s / 36) * Math.PI * 2;
+  const wc = s % 3 === 0 ? 0xff2222 : s % 3 === 1 ? 0x2266ff : 0x22cc44;
+  const wm = new THREE.MeshStandardMaterial({ color: wc, roughness: 0.65, metalness: 0.05, emissive: wc, emissiveIntensity: 0.04 });
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, L * 0.72, 7), wm);
+  w.rotation.x = Math.PI / 2;
+  w.position.set(Math.cos(a) * (R - 0.11), Math.sin(a) * (R - 0.11), 0);
+  w.castShadow = true;
+  grpWindings.add(w);
+}
+for (let side = -1; side <= 1; side += 2) {
+  for (let s = 0; s < 18; s++) {
+    const a = (s / 18) * Math.PI * 2;
+    const wc = s % 3 === 0 ? 0xff2222 : s % 3 === 1 ? 0x2266ff : 0x22cc44;
+    const wm = new THREE.MeshStandardMaterial({ color: wc, roughness: 0.65, metalness: 0.05 });
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.032, 5, 10, Math.PI), wm);
+    tor.position.set(Math.cos(a) * (R - 0.11), Math.sin(a) * (R - 0.11), side * (L / 2 + 0.02));
+    tor.rotation.z = a; tor.rotation.x = Math.PI / 2; tor.castShadow = true;
+    grpWindings.add(tor);
+  }
+}
+
+// TERMINAL BOX + EYE BOLT
+const tb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.2), mEC);
+tb.position.set(0, R + 0.18, 0.3); tb.castShadow = true;
+grpTermBox.add(tb);
+const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.04), mBear);
+tbl.position.set(0, R + 0.18, 0.3 + 0.12);
+grpTermBox.add(tbl);
+const cond = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), mBear);
+cond.position.set(0, R + 0.02, 0.3);
+grpTermBox.add(cond);
+const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 18), mEye);
+eyeRing.position.set(0, R + 0.02, -0.1); eyeRing.rotation.y = Math.PI / 2;
+grpTermBox.add(eyeRing);
+const eyePost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), mEye);
+eyePost.position.set(0, R - 0.06, -0.1);
+grpTermBox.add(eyePost);
+
+// ROTOR CORE
+const rotCore = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.15, R - 0.15, L * 0.86, 40), mRC);
+rotCore.rotation.x = Math.PI / 2; rotCore.castShadow = true;
+grpRotor.add(rotCore);
+for (let i = 0; i < 8; i++) {
+  const rl2 = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.15, R - 0.15, 0.012, 40, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x8a3818, roughness: 0.5, metalness: 0.6 }));
+  rl2.rotation.x = Math.PI / 2; rl2.position.z = -L * 0.43 + i * L * 0.86 / 7;
+  grpRotor.add(rl2);
+}
+const nBars = 28;
+for (let b = 0; b < nBars; b++) {
+  const a = (b / nBars) * Math.PI * 2;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, L * 0.86, 6), mBar);
+  bar.rotation.x = Math.PI / 2;
+  bar.position.set(Math.cos(a) * (R - 0.21), Math.sin(a) * (R - 0.21), 0);
+  bar.castShadow = true;
+  grpRotor.add(bar);
+}
+for (let side = -1; side <= 1; side += 2) {
+  const er = new THREE.Mesh(new THREE.TorusGeometry(R - 0.21, 0.024, 8, 42), mRing);
+  er.rotation.x = Math.PI / 2; er.position.z = side * (L * 0.43 - 0.02);
+  er.castShadow = true;
+  grpRotor.add(er);
+}
+
+// SHAFT + KEYWAY + DISC
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, L + 1.3, 22), mSh);
+shaft.rotation.x = Math.PI / 2; shaft.castShadow = true;
+grpShaft.add(shaft);
+const key = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.28), mKey);
+key.position.set(0.068, 0, L / 2 + 0.52);
+grpShaft.add(key);
+// Shaft seals
+for (let side = -1; side <= 1; side += 2) {
+  const sg = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 6, 20),
+    mat(0x556677, 0.4, 0.6));
+  sg.rotation.x = Math.PI / 2; sg.position.z = side * (L / 2 + 0.02);
+  grpShaft.add(sg);
+}
+// Indicator disc
+const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.045, 38), mDisc);
+disc.rotation.x = Math.PI / 2; disc.position.z = L / 2 + 0.74; disc.castShadow = true;
+grpShaft.add(disc);
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2;
+  const dm = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.16, 0.052),
+    new THREE.MeshStandardMaterial({ color: 0x001018 }));
+  dm.position.set(Math.cos(a) * 0.13, Math.sin(a) * 0.13, L / 2 + 0.765);
+  dm.rotation.z = a;
+  grpShaft.add(dm);
+}
+const discLight = new THREE.PointLight(0x00c8ff, 0.9, 1.8);
+discLight.position.set(0, 0, L / 2 + 0.74);
+grpShaft.add(discLight);
+
+// BEARINGS
+[{ z: L / 2 + 0.04 }, { z: -(L / 2 + 0.04) }].forEach(b => {
+  const inn = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 8, 22), mBear);
+  inn.rotation.x = Math.PI / 2; inn.position.z = b.z;
+  grpBear.add(inn);
+  const out = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.022, 8, 22), mBear);
+  out.rotation.x = Math.PI / 2; out.position.z = b.z;
+  grpBear.add(out);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), mBear);
+    ball.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, b.z);
+    grpBear.add(ball);
+  }
+});
+
+// END SHIELDS
+for (let side = -1; side <= 1; side += 2) {
+  const es = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.1, 48), mEC);
+  es.rotation.x = Math.PI / 2; es.position.z = side * (L / 2 + 0.05); es.castShadow = true;
+  grpEndShld.add(es);
+  const bh = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.13, 24), mBear);
+  bh.rotation.x = Math.PI / 2; bh.position.z = side * (L / 2 + 0.115);
+  grpEndShld.add(bh);
+  for (let b = 0; b < 8; b++) {
+    const ba = (b / 8) * Math.PI * 2;
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 7), mBear);
+    bolt.rotation.x = Math.PI / 2;
+    bolt.position.set(Math.cos(ba) * (R - 0.075), Math.sin(ba) * (R - 0.075), side * (L / 2 + 0.05));
+    grpEndShld.add(bolt);
+  }
+  // Grease nipple
+  const gn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.06, 8), mat(0x889090, 0.3, 0.8));
+  gn.position.set(side * 0.1, R - 0.14, side * (L / 2 + 0.1));
+  grpEndShld.add(gn);
+}
+
+// COOLING FAN
+const fHub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.11, 22), mFan);
+fHub.rotation.x = Math.PI / 2; fHub.position.z = -(L / 2 + 0.17); fHub.castShadow = true;
+grpFan.add(fHub);
+for (let f = 0; f < 7; f++) {
+  const fa = (f / 7) * Math.PI * 2;
+  const sh2 = new THREE.Shape();
+  sh2.moveTo(0.1, -0.022); sh2.lineTo(0.42, -0.055); sh2.lineTo(0.42, 0.012); sh2.lineTo(0.1, 0.022); sh2.closePath();
+  const blade = new THREE.Mesh(new THREE.ShapeGeometry(sh2), mBlade);
+  blade.position.z = -(L / 2 + 0.17); blade.rotation.z = fa; blade.castShadow = true;
+  grpFan.add(blade);
+}
+const shroud = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.028, 8, 42), mFan);
+shroud.rotation.x = Math.PI / 2; shroud.position.z = -(L / 2 + 0.17);
+grpFan.add(shroud);
+
+// FAN COWL
+const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.5, R + 0.08, 0.55, 36, 1, true), mCowl);
+cowl.rotation.x = Math.PI / 2; cowl.position.z = -(L / 2 + 0.38); cowl.castShadow = true;
+grpCowl.add(cowl);
+const cowlBack = new THREE.Mesh(new THREE.CircleGeometry(0.5, 36), mCowl);
+cowlBack.rotation.x = Math.PI / 2; cowlBack.position.z = -(L / 2 + 0.65);
+grpCowl.add(cowlBack);
+for (let h = 0; h < 12; h++) {
+  const ha = (h / 12) * Math.PI * 2;
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.04, 8),
+    new THREE.MeshStandardMaterial({ color: 0x050810, roughness: 0.9 }));
+  hole.position.set(Math.cos(ha) * 0.33, Math.sin(ha) * 0.33, -(L / 2 + 0.651));
+  hole.rotation.x = Math.PI / 2;
+  grpCowl.add(hole);
+}
+
+// ═══════════════════════════════════
+//  DISASSEMBLE SYSTEM
+//  Key fix: store origin positions ONCE, never mutate them.
+//  Use a single animProg value (0=assembled, 1=disassembled).
+//  Apply lerp fresh each frame from stored origins.
+// ═══════════════════════════════════
+const GROUPS = [
+  { g: grpStator,   tp: new THREE.Vector3(-3.2,  1.8,  0.0), tRy:  0.4, label: 'Stator Frame / Core / Laminations' },
+  { g: grpWindings, tp: new THREE.Vector3(-3.0,  0.4,  0.7), tRy:  0.25, label: 'Stator Windings (Field Coils)' },
+  { g: grpTermBox,  tp: new THREE.Vector3(-1.6,  2.9, -0.3), tRy:  0.1,  label: 'Terminal Box / Eye Bolt' },
+  { g: grpRotor,    tp: new THREE.Vector3( 2.7,  0.8,  0.0), tRy: -0.3,  label: 'Rotor Core / Al Bars / End Rings' },
+  { g: grpShaft,    tp: new THREE.Vector3( 2.5,  0.0, -0.9), tRy: -0.15, label: 'Shaft / Keyway / Disc' },
+  { g: grpBear,     tp: new THREE.Vector3( 2.5,  1.7, -0.7), tRy: -0.1,  label: 'Bearings (DE & NDE)' },
+  { g: grpEndShld,  tp: new THREE.Vector3( 0.5,  2.5, -1.3), tRy:  0.0,  label: 'End Shields / Grease Nipples / Seals' },
+  { g: grpFan,      tp: new THREE.Vector3(-1.1,  0.3, -2.7), tRy:  0.2,  label: 'Cooling Fan' },
+  { g: grpCowl,     tp: new THREE.Vector3(-1.1,  1.5, -3.3), tRy:  0.2,  label: 'Fan Cover (Cowl)' },
+];
+
+// Capture origin state ONCE — these never change
+GROUPS.forEach(entry => {
+  entry.op = entry.g.position.clone();  // origin position (always 0,0,0)
+  entry.oRy = entry.g.rotation.y;       // origin rotation.y (always 0)
+});
+
+let animProg = 0;       // 0 = fully assembled, 1 = fully disassembled
+let animTarget = 0;     // set to 1 or 0 on toggle
+let isDisassembled = false;
+
+function eio(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+
+function applyProg(p) {
+  const t = eio(Math.max(0, Math.min(1, p)));
+  GROUPS.forEach(entry => {
+    entry.g.position.lerpVectors(entry.op, entry.tp, t);
+    entry.g.rotation.y = entry.oRy + (entry.tRy - entry.oRy) * t;
+  });
+}
+
+function toggleDis() {
+  isDisassembled = !isDisassembled;
+  animTarget = isDisassembled ? 1 : 0;
+  const btn = document.getElementById('btn');
+  btn.className = isDisassembled ? 'asm' : '';
+  document.getElementById('bico').textContent = isDisassembled ? '\u2297' : '\u2295';
+  document.getElementById('btxt').textContent = isDisassembled ? 'ASSEMBLE' : 'DISASSEMBLE';
+  document.getElementById('stext').textContent = isDisassembled ? 'DISASSEMBLED' : 'RUNNING';
+  if (isDisassembled) showLabels(); else hideLabels();
+}
+
+// ═══════════════════════════════════
+//  LABELS
+// ═══════════════════════════════════
+const labWrap = document.getElementById('plabs');
+const labMap = {};
+GROUPS.forEach(entry => {
+  const el = document.createElement('div');
+  el.className = 'plabel';
+  el.textContent = entry.label;
+  labWrap.appendChild(el);
+  labMap[entry.label] = { el: el, grp: entry.g };
+});
+
+function showLabels() {
+  let d = 0;
+  GROUPS.forEach(entry => {
+    setTimeout(() => labMap[entry.label].el.classList.add('on'), d);
+    d += 110;
+  });
+}
+function hideLabels() {
+  GROUPS.forEach(entry => labMap[entry.label].el.classList.remove('on'));
+}
+
+function w2s(v3) {
+  const v = v3.clone().project(camera);
+  return { x: v.x * cw.clientWidth / 2 + cw.clientWidth / 2, y: -v.y * cw.clientHeight / 2 + cw.clientHeight / 2 };
+}
+
+function refreshLabels() {
+  if (animProg < 0.05) return;
+  GROUPS.forEach(entry => {
+    const info = labMap[entry.label];
+    if (!info.el.classList.contains('on')) return;
+    const wp = new THREE.Vector3();
+    entry.g.getWorldPosition(wp);
+    wp.y += 0.3;
+    const s = w2s(wp);
+    info.el.style.left = s.x + 'px';
+    info.el.style.top = s.y + 'px';
+  });
+}
+
+// ═══════════════════════════════════
+//  PARAMS
+// ═══════════════════════════════════
+let P = { V: 415, I: 10, F: 50, L: 50, S: 3 };
+let motorSpd = 1;
+
+function upd() {
+  P.V = +document.getElementById('slV').value;
+  P.I = +document.getElementById('slI').value;
+  P.F = +document.getElementById('slF').value;
+  P.L = +document.getElementById('slL').value;
+  P.S = +document.getElementById('slS').value;
+
+  document.getElementById('vv').innerHTML = P.V + '<span class="pu">V</span>';
+  document.getElementById('iv').innerHTML = P.I + '<span class="pu">A</span>';
+  document.getElementById('fv').innerHTML = P.F + '<span class="pu">Hz</span>';
+  document.getElementById('lv').innerHTML = P.L + '<span class="pu">%</span>';
+  document.getElementById('sv').innerHTML = P.S.toFixed(1) + '<span class="pu">%</span>';
+  document.getElementById('fchip').textContent = P.F + ' Hz';
+
+  const poles = 4;
+  const Ns = 120 * P.F / poles;
+  const Nr = Ns * (1 - P.S / 100);
+  const pf = Math.min(0.98, 0.72 + (P.L / 100) * 0.18);
+  const Pin = Math.sqrt(3) * P.V * P.I * pf / 1000;
+  const Pout = Pin * P.L / 100;
+  const omega = 2 * Math.PI * Nr / 60;
+  const torque = (Pout * 1000) / Math.max(omega, 0.1);
+  const eff = Math.min(97, 75 + (P.L / 100) * 14 - (P.S / 20) * 4);
+  const Pag = Pout / Math.max(1 - P.S / 100, 0.01);
+
+  motorSpd = P.L > 3 ? (Nr / 1500) : 0;
+
+  document.getElementById('mns').innerHTML = Ns.toFixed(0) + '<span class="u">RPM</span>';
+  document.getElementById('mnr').innerHTML = Nr.toFixed(0) + '<span class="u">RPM</span>';
+  document.getElementById('msl').innerHTML = P.S.toFixed(2) + '<span class="u">%</span>';
+  document.getElementById('mpo').innerHTML = Pout.toFixed(2) + '<span class="u">kW</span>';
+  document.getElementById('mto').innerHTML = torque.toFixed(1) + '<span class="u">Nm</span>';
+  document.getElementById('mef').innerHTML = eff.toFixed(1) + '<span class="u">%</span>';
+  document.getElementById('mpf').innerHTML = pf.toFixed(3);
+  document.getElementById('mag').innerHTML = Pag.toFixed(2) + '<span class="u">kW</span>';
+
+  document.getElementById('bns').style.width = Math.min(100, Ns / 30) + '%';
+  document.getElementById('bnr').style.width = Math.min(100, Nr / 30) + '%';
+  document.getElementById('bsl').style.width = Math.min(100, P.S * 5) + '%';
+  document.getElementById('bpo').style.width = Math.min(100, Pout / 0.12) + '%';
+  document.getElementById('bto').style.width = Math.min(100, torque / 1.2) + '%';
+  document.getElementById('bef').style.width = eff + '%';
+  document.getElementById('bpf').style.width = (pf * 100) + '%';
+  document.getElementById('bag').style.width = Math.min(100, Pag / 0.12) + '%';
+}
+upd();
+
+// ═══════════════════════════════════
+//  WAVEFORM
+// ═══════════════════════════════════
+const wfc = document.getElementById('wfc');
+const wfx = wfc.getContext('2d');
+
+function drawWF(t) {
+  const W = wfc.offsetWidth || 244, H = 72;
+  wfc.width = W; wfc.height = H;
+  wfx.fillStyle = '#0d1017'; wfx.fillRect(0, 0, W, H);
+  wfx.strokeStyle = '#161e2a'; wfx.lineWidth = 0.6;
+  wfx.beginPath(); wfx.moveTo(0, H / 2); wfx.lineTo(W, H / 2); wfx.stroke();
+  [[0xff3030, 0], [0x3366ff, 2 * Math.PI / 3], [0x22cc44, 4 * Math.PI / 3]].forEach(([c, o]) => {
+    const hex = '#' + c.toString(16).padStart(6, '0');
+    wfx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const tt = (x / W) * Math.PI * 4 + t * P.F * 0.042;
+      const y = H / 2 - Math.sin(tt + o) * (H * 0.38) * (P.V / 415) * (P.I / 10);
+      x === 0 ? wfx.moveTo(x, y) : wfx.lineTo(x, y);
+    }
+    wfx.strokeStyle = hex; wfx.lineWidth = 1.5; wfx.stroke();
+  });
+}
+
+// ═══════════════════════════════════
+//  PHASOR
+// ═══════════════════════════════════
+const phc = document.getElementById('phc');
+const phx = phc.getContext('2d');
+
+function drawPH(t) {
+  const W = phc.offsetWidth || 230, H = 118;
+  phc.width = W; phc.height = H;
+  const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.36;
+  phx.fillStyle = '#0f1520'; phx.fillRect(0, 0, W, H);
+  phx.strokeStyle = '#1a2230'; phx.lineWidth = 0.8;
+  phx.beginPath(); phx.moveTo(cx - r * 1.1, cy); phx.lineTo(cx + r * 1.1, cy); phx.stroke();
+  phx.beginPath(); phx.moveTo(cx, cy - r * 1.1); phx.lineTo(cx, cy + r * 1.1); phx.stroke();
+  phx.beginPath(); phx.arc(cx, cy, r, 0, Math.PI * 2); phx.stroke();
+  const pf = Math.min(0.98, 0.72 + (P.L / 100) * 0.18);
+  const pfa = Math.acos(pf);
+  [
+    { lbl: 'V\u2081', col: '#00c8ff', a: t * 0.018 },
+    { lbl: 'V\u2082', col: '#00c8ff', a: t * 0.018 + 2 * Math.PI / 3 },
+    { lbl: 'V\u2083', col: '#00c8ff', a: t * 0.018 + 4 * Math.PI / 3 },
+    { lbl: 'I\u2081',  col: '#00ffa3', a: t * 0.018 - pfa },
+  ].forEach(ph => {
+    const ex = cx + Math.cos(ph.a) * r, ey = cy - Math.sin(ph.a) * r;
+    phx.beginPath(); phx.moveTo(cx, cy); phx.lineTo(ex, ey);
+    phx.strokeStyle = ph.col; phx.lineWidth = 1.6; phx.stroke();
+    const ang = Math.atan2(cy - ey, ex - cx), hl = 7, da = 0.38;
+    phx.beginPath(); phx.moveTo(ex, ey);
+    phx.lineTo(ex - hl * Math.cos(ang - da), ey + hl * Math.sin(ang - da));
+    phx.lineTo(ex - hl * Math.cos(ang + da), ey + hl * Math.sin(ang + da));
+    phx.closePath(); phx.fillStyle = ph.col; phx.fill();
+    phx.fillStyle = ph.col; phx.font = '9px DM Mono,monospace';
+    phx.fillText(ph.lbl, ex + 4, ey - 3);
+  });
+}
+
+// ═══════════════════════════════════
+//  ANIMATION LOOP
+// ═══════════════════════════════════
+let rotAngle = 0;
+
+function animate(time) {
+  requestAnimationFrame(animate);
+  const t = time * 0.001;
+
+  // Smooth progress — lerp animProg toward animTarget each frame
+  const diff = animTarget - animProg;
+  if (Math.abs(diff) > 0.0005) {
+    animProg += diff * 0.06;  // smooth exponential approach
+    applyProg(animProg);
+  } else if (animProg !== animTarget) {
+    animProg = animTarget;
+    applyProg(animProg);
+  }
+
+  // Spin rotor, shaft, fan — slow to a stop as disassembly progresses
+  const spinMask = Math.max(0, 1 - animProg * 4);
+  const spinAmt = motorSpd * 0.034 * (P.F / 50) * spinMask;
+  rotAngle += spinAmt;
+  grpRotor.rotation.z = rotAngle;
+  grpShaft.rotation.z = rotAngle;
+  grpFan.rotation.z = rotAngle;
+
+  discLight.intensity = (0.5 + 0.35 * Math.sin(t * 3)) * motorSpd * spinMask;
+
+  camUpdate();
+  refreshLabels();
+  renderer.render(scene, camera);
+  drawWF(t);
+  drawPH(t);
+}
+
+animate(0);
+
+// Hint fade
+let hinted = false;
+cw.addEventListener('mousedown', () => {
+  if (!hinted) {
+    hinted = true;
+    setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 2500);
+  }
+});
+</script>
+</body>
+</html>
